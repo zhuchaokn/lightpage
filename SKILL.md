@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.21.0"
+  version: "0.21.1"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "免费托管 HTML、Markdown、TXT 与静态作品，支持原文读取、作品管理、微信登录、评论、站内信与 PostgreSQL 数据库。 Free hosting for HTML, Markdown, TXT and static works, with source reading, management, WeChat login, comments, private mail and PostgreSQL databases."
   homepage: "https://lightpage.hqdx.store"

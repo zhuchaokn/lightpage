@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from echo_cli import (
     litepage_access,
     litepage_comments,
+    litepage_db,
     litepage_mail,
     litepage_referrals,
     transport,
@@ -116,6 +117,7 @@ def parser():
     root.add_argument("--server", default=os.getenv("LITEPAGE_SERVER", DEFAULT_SERVER))
     commands = subparsers(root, dest="command")
     litepage_referrals.commands(commands)
+    litepage_db.commands(commands)
     read = commands.add_parser("read", help="Read a bounded HTML document and record Agent visits")
     read.add_argument("url")
     read.add_argument("--read-id", type=uuid.UUID, default=None)
@@ -184,6 +186,20 @@ def parser():
             dest="home_enabled",
             action="store_true",
             help="Restore the standard Home entry",
+        )
+        comments = cmd.add_mutually_exclusive_group()
+        comments.add_argument(
+            "--without-comments",
+            dest="comments_enabled",
+            action="store_false",
+            default=None,
+            help="Hide the standard comments entry; preserve on subsequent updates",
+        )
+        comments.add_argument(
+            "--with-comments",
+            dest="comments_enabled",
+            action="store_true",
+            help="Restore the standard comments entry",
         )
         tags = cmd.add_mutually_exclusive_group()
         tags.add_argument("--tags", help="Comma-separated tags (English or Chinese comma)")
@@ -346,6 +362,7 @@ def publish(api, args):
         for k, v in {
             "tags": tags,
             "home_enabled": args.home_enabled,
+            "comments_enabled": args.comments_enabled,
             "sharing": args.sharing,
             "visibility": args.visibility,
             "description": args.description,
@@ -538,6 +555,8 @@ def publish(api, args):
 
 
 def execute(api, args):
+    if args.command == "db":
+        return litepage_db.execute(api, args)
     if args.command == "referral":
         return litepage_referrals.execute(api, args, ensure_identity)
     if args.command == "profile":

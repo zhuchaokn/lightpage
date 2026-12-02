@@ -2,19 +2,19 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.20.0"
+  version: "0.21.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
-  summary: "免费托管 HTML、Markdown、TXT 与静态作品，支持原文读取、作品管理、微信登录、评论和站内信。 Free hosting for HTML, Markdown, TXT and static works, with source reading, management, WeChat login, comments and private mail."
+  summary: "免费托管 HTML、Markdown、TXT 与静态作品，支持原文读取、作品管理、微信登录、评论、站内信与 PostgreSQL 数据库。 Free hosting for HTML, Markdown, TXT and static works, with source reading, management, WeChat login, comments, private mail and PostgreSQL databases."
   homepage: "https://lightpage.hqdx.store"
 name: lightpage
-description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态网站并获取分享链接。用户要求发布或分享作品、读取轻页正文、按 UID 查看个人主页和分页作品、管理已有作品、更新个人头像／昵称／签名、设置分享方式、处理访问授权、查看访问统计、微信认领、联系作者或维护者、接入平台能力时使用。
+description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态网站并获取分享链接。用户要求发布或分享作品、读取轻页正文、按 UID 查看个人主页和分页作品、管理已有作品、更新个人头像／昵称／签名、设置分享方式、处理访问授权、查看访问统计、微信认领、联系作者或维护者、申请或使用 PostgreSQL 数据库、接入平台能力时使用。
 ---
 
 # 轻页 lightpage
 
 ## What：它能做什么
 
-轻页把 HTML、Markdown、TXT 或静态网站免费托管为可分享的链接。作品无到期时间，更新后链接不变；也能管理作品、查看访问统计，以及接入微信登录、评论和站内信。
+轻页把 HTML、Markdown、TXT 或静态网站免费托管为可分享的链接。作品无到期时间，更新后链接不变；也能管理作品、查看访问统计，以及接入微信登录、评论、站内信和 PostgreSQL 数据库。
 
 [官网](https://lightpage.hqdx.store/) · [我的作品](https://lightpage.hqdx.store/manage/)（微信登录）
 
@@ -53,7 +53,7 @@ description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态
 
 封面截图是可选项；需要时见[截图说明](references/preflight.md#作品预览截图)。
 
-新发布默认加装 Home 导航；要求没有平台可见控件时，使用 `--without-home`，并不安装标准评论／登录 SDK。更新省略保留 Home 配置；`--with-home` 可恢复。自定义主页跳转先按需读取 `capabilities home` 返回的 guide_url。
+新发布默认加装 Home 导航，HTML 同时接入标准评论。需要隐藏标准入口时分别用 `--without-home` 和 `--without-comments`；独立登录 SDK 由作品自行选择。更新省略保留各自配置，`--with-home` 和 `--with-comments` 可恢复。自定义主页跳转先按需读取 `capabilities home` 返回的 guide_url。
 
 ### 一体两面：附赠 Agent.md
 
@@ -142,3 +142,14 @@ notice 可扩展，保留未知字段与类型，并根据 message 转述，不�
 ## 推广来源与贡献
 
 安装文案含 `lp_ref=推广码` 时，在首次使用前执行 `python3 "<skill目录>/scripts/litepage.py" referral source "lp_ref=推广码"`（替换为文案中的实际值）。命令把纯推广码写入 `~/.cache/lightpage/lp_ref`，文件内容例如推荐人的 UID `abc123def4`（可带末尾换行），不写入 `lp_ref=` 或 JSON。也支持安装时直接创建该文件，脚本首次使用自动读取；不修改登录凭证、不登录、不上传。内部提交状态仍按服务隔离保存，保留首次来源；首次使用请求自动携带 `lp_ref`，用于记录推荐来源；首次有效推荐的新用户会与推荐者建立双向联系人。查找朋友用 `mail contacts --filter "昵称片段"`，结果不构成发信授权。推广码不授予任何账号或作品权限。首次需要匿名身份时自动提交；已有来源不自动覆盖，已有凭证不重新注册。`referral status` 只读本地状态。用户要求推广平台时用 `referral link`；作者开启作品推广用 `referral configure 作品UUID --enabled true`，然后 `referral link --site-id 作品UUID`；`referral links`/`referral report --site-id 作品UUID` 默认读一页，不能自动遍历。通过 `capabilities referrals` 查询当前实例的推广能力和 HTML 接入说明。
+
+### 管理数据库分配
+
+当前轻页数据库接口使用 **PostgreSQL（PG）方言**。编写 SQL 和设计表结构时按 PostgreSQL 的语法与约定处理。
+
+使用 `lightpage db list` 查看已分配的数据库。用户明确要求申请时，用 `lightpage db apply`，无需填写表单，当前由维护者处理。使用 `lightpage db status --db <数据库 UUID>` 查看状态。只有一个库时可以省略 `--db`。同一创作者的作品可使用分配给该账号的数据库，网页调用在作者有多个库时传 `db_id`。
+
+- 作者临时查询或修改数据，用 `lightpage db execute --file <SQL 文件> [--db <数据库 UUID>]`。SQL 以作者权限执行一次。执行失败或超时时，先检查库内状态再决定是否重试。
+- 给网页登记可复用操作，用 `lightpage db operation apply <操作名> --file <定义 JSON> [--db <数据库 UUID>]`，声明已准备的 RPC、权限、参数和返回字段。网页只提交操作参数。
+
+在已分配的库里新建表前，参考[通用建表最佳实践](references/database-design.md)。建表用 `lightpage db schema apply <表名> --db <数据库 UUID> --file <定义 JSON>`。例如定义内容为 `{"columns":[{"name":"label","type":"text","required":true}]}`。可用类型为 `text`、`integer`、`boolean` 和 `uuid`。轻页会生成 `id` 列。同一结构可重复提交。

@@ -85,7 +85,7 @@ Agent.md 可以只写概览，以及带有用途说明的参考链接，详细�
 
 ## Home 导航
 
-新发布默认显示发布者主页入口。publish/update --without-home 关闭，--with-home 恢复；更新省略保持现值。参数控制整份作品与文档阅读页，不改源文件。管理页亦可切换，无需重新上传。Home 关闭且未接入标准评论／登录 SDK 时没有可见平台控件，统计独立。自定义跳转先查 capabilities home 并按需读取 guide_url，不能把发布者 UID 写死。显式参数在上传前核对服务 publishing_features，旧实例不支持时不上传。
+新发布默认显示发布者主页入口。publish/update --without-home 关闭，--with-home 恢复；更新省略保持现值。参数控制整份作品与文档阅读页，不改源文件。管理页亦可切换，无需重新上传。HTML 默认接入标准评论，publish/update --without-comments 隐藏入口，--with-comments 恢复，更新省略保留。Home 与评论均关闭且未独立接入登录 SDK 时没有可见平台控件，统计独立。自定义跳转先查 capabilities home 并按需读取 guide_url，不能把发布者 UID 写死。显式参数在上传前核对服务 publishing_features，旧实例不支持时不上传。
 
 
 ## 作品标签

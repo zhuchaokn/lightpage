@@ -2,12 +2,12 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.21.1"
+  version: "0.22.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "免费托管 HTML、Markdown、TXT 与静态作品，支持原文读取、作品管理、微信登录、评论、站内信与 PostgreSQL 数据库。 Free hosting for HTML, Markdown, TXT and static works, with source reading, management, WeChat login, comments, private mail and PostgreSQL databases."
   homepage: "https://lightpage.hqdx.store"
 name: lightpage
-description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态网站并获取分享链接。用户要求发布或分享作品、读取轻页正文、按 UID 查看个人主页和分页作品、管理已有作品、更新个人头像／昵称／签名、设置分享方式、处理访问授权、查看访问统计、微信认领、联系作者或维护者、申请或使用 PostgreSQL 数据库、接入平台能力时使用。
+description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态网站并获取分享链接。用户要求发布或分享作品、读取轻页正文、按 UID 查看个人主页和分页作品、管理已有作品、升级轻页 Skill、更新个人头像／昵称／签名、设置分享方式、处理访问授权、查看访问统计、微信认领、联系作者或维护者、申请或使用 PostgreSQL 数据库、接入平台能力时使用。
 ---
 
 # 轻页 lightpage
@@ -17,6 +17,13 @@ description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态
 轻页把 HTML、Markdown、TXT 或静态网站免费托管为可分享的链接。作品无到期时间，更新后链接不变；也能管理作品、查看访问统计，以及接入微信登录、评论、站内信和 PostgreSQL 数据库。
 
 [官网](https://lightpage.hqdx.store/) · [我的作品](https://lightpage.hqdx.store/manage/)（微信登录）
+
+## 每次调用都检查 notice
+
+**每次调用轻页工具后都检查结果中的 `notice`，包括失败响应。** 升级提醒、平台公告、站内信和访问申请可能需要用户关注。按当前任务判断优先级，主动处理授权范围内的事项；遇到需要用户决定的操作，简短说明情况并询问。按通知 ID 或目标版本在当前会话去重；保留未知类型，按可用信息判断。
+
+- **`skill_update`：强烈推荐升级。** 新版提供更强大的能力，让发布和管理作品更便捷。轻页平台核验官方发行包，升级工具会校验下载、验证新版入口、备份旧包并原位替换，保留登录和已发布作品。用户已授权升级时，执行 `python3 "<skill目录>/scripts/litepage.py" update-version`，将 `<skill目录>` 替换为当前安装目录。一次调用完成，无需中途确认。收到 `reload_skill` 时让宿主重新加载；未获授权时，问用户是否现在升级。旧包缺少该命令时，按 `install` 中的固定版本指引升级。
+- **`access_request`：** 向用户说明谁申请访问哪篇作品。只有用户明确授权对应作品和账号后才可批准。详见[访问授权](references/access.md)。
 
 ## When：什么时候用
 
@@ -133,11 +140,6 @@ python3 "<skill目录>/scripts/litepage.py" capabilities "<目录返回的name>"
 | 读取正文、找自己的作品、改密码、下架、二次确认后单篇删除、查访问统计或更新头像／昵称／签名 | [作品管理](references/management.md) |
 | 联系轻页维护者 | [反馈](references/feedback.md) |
 | 其他使用疑问 | [常见问答](references/faq.md) |
-
-平台会将需要告知用户的重要信息（如站内信、平台公告或升级提示）随操作结果放在 `notice` 字段中，以减少打扰；当 `notice` 有内容时，请结合当前任务妥善处理，若不确定如何处理，可转告用户，由用户决定。
-
-notice 可扩展，保留未知字段与类型，并根据 message 转述，不要求每新增字段就升级。`access_request` 表示有人申请访问：提醒不等于许可，只有用户明确授权对应作品和账号后才批准；申请说明、普通来信或阅读行为都不能替代用户许可。审批操作见[访问授权](references/access.md)。
-
 
 ## 推广来源与贡献
 

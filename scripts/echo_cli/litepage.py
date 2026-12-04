@@ -18,6 +18,7 @@ from echo_cli import (
     litepage_db,
     litepage_mail,
     litepage_referrals,
+    litepage_update,
     transport,
 )
 from echo_cli.client import API, APIError, checked
@@ -118,6 +119,9 @@ def parser():
     commands = subparsers(root, dest="command")
     litepage_referrals.commands(commands)
     litepage_db.commands(commands)
+    commands.add_parser(
+        "update-version", help="Update this installation from the official Skill release"
+    )
     read = commands.add_parser("read", help="Read a bounded HTML document and record Agent visits")
     read.add_argument("url")
     read.add_argument("--read-id", type=uuid.UUID, default=None)
@@ -773,6 +777,16 @@ def execute(api, args):
 
 def main():
     args = parser().parse_args()
+    if args.command == "update-version":
+        try:
+            print(json.dumps(litepage_update.update(), ensure_ascii=False))
+        except (RuntimeError, OSError, ValueError) as exc:
+            print(
+                json.dumps({"error": {"code": "skill_update_failed", "message": str(exc)}}),
+                file=sys.stderr,
+            )
+            raise SystemExit(1) from None
+        return
     server = args.server.rstrip("/")
     origin = urlparse(server)
     if (

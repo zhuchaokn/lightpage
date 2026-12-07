@@ -55,6 +55,8 @@ class LitePageAPI(API):
         return {**body, **litepage_referrals.fields(receipt)}
 
     def request(self, method, path, **kwargs):
+        if path == "/v1/hosting/read-web":
+            return checked(self.send(method, path, response_limit=2 * 1024 * 1024, **kwargs))
         if path in {"/v1/hosting/feedback"}:
             # Anonymous feedback never reads credentials, refreshes or registers.
             kwargs.pop("authenticated", None)
@@ -62,7 +64,7 @@ class LitePageAPI(API):
         return super().request(method, path, **kwargs)
 
     def send(self, method, path, **kwargs):
-        if path in {"/v1/hosting/feedback"}:
+        if path in {"/v1/hosting/feedback", "/v1/hosting/read-web"}:
             kwargs["headers"] = {
                 k: v for k, v in kwargs.get("headers", {}).items() if k.lower() != "authorization"
             }
@@ -122,11 +124,17 @@ def parser():
     commands.add_parser(
         "update-version", help="Update this installation from the official Skill release"
     )
-    read = commands.add_parser("read", help="Read a bounded HTML document and record Agent visits")
+    read = commands.add_parser(
+        "read", help="Read a LightPage work or a public web page as Markdown"
+    )
     read.add_argument("url")
     read.add_argument("--read-id", type=uuid.UUID, default=None)
     read.add_argument("--cursor", default=None)
     read.add_argument("--max-bytes", type=read_size, default=65536, metavar="1-262144")
+    read.add_argument("--source", action="store_true", help="Read the original LightPage file")
+    read.add_argument(
+        "--hosted", action="store_true", help="Read a work on an isolated LightPage domain"
+    )
     capabilities = commands.add_parser(
         "capabilities", help="Discover platform capabilities and read integration instructions"
     )
@@ -637,11 +645,30 @@ def execute(api, args):
         parsed = urlparse(args.url)
         origin = urlparse(api.server)
         if (
-            parsed.scheme != "https"
-            or parsed.netloc != origin.netloc
-            or not parsed.path.startswith("/p/")
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
         ):
-            raise ValueError("Read only a work URL on the selected LightPage instance")
+            raise ValueError("Read a public HTTP(S) page or a LightPage work URL")
+        same_origin = parsed.hostname == origin.hostname and (parsed.port or 443) == (
+            origin.port or 443
+        )
+        hosted = args.hosted or (same_origin and parsed.path.startswith("/p/"))
+        if not hosted:
+            if args.cursor or args.read_id or args.source:
+                raise ValueError("--cursor, --read-id and --source apply only to LightPage works")
+            return api.request(
+                "POST",
+                "/v1/hosting/read-web",
+                json={"url": parsed._replace(fragment="").geturl(), "max_bytes": args.max_bytes},
+            )
+        if parsed.scheme != "https" or not parsed.path.startswith("/p/"):
+            raise ValueError("Read a LightPage HTTPS work URL")
+        if same_origin:
+            parsed = parsed._replace(netloc=origin.netloc)
+        if re.fullmatch(r"/p/(?:[a-z0-9]{8}|[0-9a-f]{32})", parsed.path):
+            parsed = parsed._replace(path=parsed.path + "/")
         if args.cursor and not args.read_id:
             raise ValueError("Continue a read with the original --read-id")
         with api.store.lock():
@@ -659,11 +686,12 @@ def execute(api, args):
             "/v1/hosting/read",
             authenticated=bool(api.store.load()),
             params={
-                "url": args.url,
+                "url": parsed.geturl(),
                 "visitor_id": visitor,
                 "read_id": str(args.read_id or uuid.uuid4()),
                 "max_bytes": args.max_bytes,
                 "cursor": args.cursor,
+                **({"prefer_markdown": "true"} if not args.source else {}),
             },
         )
 

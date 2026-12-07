@@ -8,17 +8,29 @@ lightpage 是一个免费的网页和文档发布 Skill。你可以让支持 Ski
 
 ## 怎么开始
 
-把下面这段话发给支持 Skill 安装的 AI 助手：
+把下面这段话发给支持 Skill 的 AI 助手：
 
-> 请从 https://github.com/zhuchaokn/lightpage 安装 lightpage Skill 到你实际使用的 skills 目录，核对完整包包含 SKILL.md、references 和 scripts，然后告诉我是否需要重新加载 Skill。我想用它发布和分享网页。
+> 请从 https://api.skillhub.cn/api/v1/download?slug=lightpage&namespace=user_063afd65 下载并安装 LightPage Skill。把完整包放到你实际加载的 skills 目录，确认里面有 SKILL.md、references 和 scripts。安装完成后，告诉我 SKILL.md 里的版本，以及是否需要重新加载 Skill。
 
-安装方式取决于你使用的 AI 工具；工具需要支持加载 Skill 和执行本地 Python 脚本。下载项目后，也可以将整个 `lightpage` 文件夹放到该工具的 skills 目录，按工具的说明重新加载。
+### 直接下载完整包
 
-使用支持的 Skills CLI 时，也可以运行：
+[下载 LightPage Skill ZIP](https://api.skillhub.cn/api/v1/download?slug=lightpage&namespace=user_063afd65)。将 ZIP 解压到名为 `lightpage` 的目录，把整个目录放到 AI 工具实际加载的 skills 目录。安装时不需要 Node.js、npm 或 Git。
+
+已有 SkillHub CLI 时，也可以把下面的目录替换成 AI 工具实际加载的 skills 目录：
+
+```bash
+skillhub install @user_063afd65/lightpage --dir "<你的 skills 目录>"
+```
+
+### 使用 GitHub 和 Skills CLI
+
+如果已经使用 Skills CLI，可以从 GitHub 安装：
 
 ```bash
 npx skills add zhuchaokn/lightpage --skill lightpage
 ```
+
+首次运行时，`Need to install skills@…` 显示的是 Skills CLI 的版本。LightPage 的版本见安装包里 `SKILL.md` 的 `metadata.version`。命令显示 `Source: https://github.com/…` 后会克隆仓库。如果这一步很慢或显示 `Canceled`，改用上面的 ZIP 或 SkillHub CLI。
 
 目前脚本支持 macOS、Linux 的 Python 3.6–3.12；Windows 可在 WSL 中使用。日常发布无需安装 uv、pip 或第三方 Python 依赖。
 

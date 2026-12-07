@@ -808,7 +808,10 @@ def main():
         store = credential_store(server, os.getenv("LITEPAGE_CONFIG_DIR", "~/.config/litepage"))
         api = LitePageAPI(server, store)
         result = execute(api, args)
-        print(json.dumps(notice_output(result, api), ensure_ascii=False))
+        result = notice_output(result, api)
+        if args.command == "mail" and args.mail_command == "inbox":
+            result = litepage_mail.inbox_output(result, include_read=args.all)
+        print(json.dumps(result, ensure_ascii=False))
     except APIError as exc:
         print(
             json.dumps(

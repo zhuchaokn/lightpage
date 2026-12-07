@@ -74,7 +74,7 @@ python3 scripts/litepage.py mail contacts --filter "Wayne"
 
 ## 版本与项目范围
 
-当前 Skill 版本：**0.17.0**。
+当前 Skill 版本见 [SKILL.md 的发行元数据](SKILL.md)（`metadata.version`）。
 
 本仓库发布 lightpage Skill、参考文档和运行必需的客户端脚本。后端服务、官网工程、业务数据库和部署配置由轻页平台维护。请通过 [Issues](https://github.com/zhuchaokn/lightpage/issues) 提交使用问题，不要上传账号凭证或私有认领入口。
 

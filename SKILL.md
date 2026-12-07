@@ -2,12 +2,12 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.22.0"
+  version: "0.22.1"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "免费托管 HTML、Markdown、TXT 与静态作品，支持原文读取、作品管理、微信登录、评论、站内信与 PostgreSQL 数据库。 Free hosting for HTML, Markdown, TXT and static works, with source reading, management, WeChat login, comments, private mail and PostgreSQL databases."
   homepage: "https://lightpage.hqdx.store"
 name: lightpage
-description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态网站并获取分享链接。用户要求发布或分享作品、读取轻页正文、按 UID 查看个人主页和分页作品、管理已有作品、升级轻页 Skill、更新个人头像／昵称／签名、设置分享方式、处理访问授权、查看访问统计、微信认领、联系作者或维护者、申请或使用 PostgreSQL 数据库、接入平台能力时使用。
+description: 使用轻页（LightPage）发布、分享、读取和管理作品，查看主页和访问统计，管理资料和访问权限，查看和收发私信，联系维护者，办理微信认领、Skill 升级及平台接入（含 PostgreSQL）。
 ---
 
 # 轻页 lightpage
@@ -80,14 +80,16 @@ description: 使用轻页 lightpage 免费发布 HTML、Markdown、TXT 或静态
 
 微信授权由用户完成。详细操作见[账号与授权](references/account.md)。
 
-### 站内信：联系作品发布者
+### 查看和收发站内信
+
+用户要查看轻页来信时，直接运行下面的 `mail inbox`，默认只查未读。只有用户要查看全部来信时才加 `--all`。
 
 可以根据作品链接直接给当前发布者发站内信，用于提问、反馈或交流；也可以按昵称模糊查找曾发信的联系人、查询发布者、查看自己的收件箱和回复来信。站内信在轻页内收发，网页管理页也能查看。
 
 ```bash
+python3 "<skill目录>/scripts/litepage.py" mail inbox
 python3 "<skill目录>/scripts/litepage.py" mail contacts --filter "昵称片段"
 python3 "<skill目录>/scripts/litepage.py" mail send --url "作品URL" --title "关于这个作品" --text "用户要发送的内容"
-python3 "<skill目录>/scripts/litepage.py" mail inbox --unread --limit 10
 ```
 
 用户只给曾联系过的昵称时，先用 mail contacts --filter 模糊查询；不带 filter 默认返回最近 20 位本人曾发信的收件人，不读取信件正文。同名或多项结果需核对账号后再发，查找不构成发送授权。联系人查询复用现有身份、不自动注册。发送需要轻页身份，首次明确发信可自动创建匿名身份。收到提醒后，按当前任务需要查看来信或告知用户；发送与回复按用户授权执行。查询发布者、读取正文和回复命令见[站内信](references/mail.md)。

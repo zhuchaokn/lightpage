@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.23.0"
+  version: "0.24.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "免费发布、分享和管理 HTML、Markdown、TXT 与静态网站，也可把公开网页和微信公众号文章读成 Markdown。 Free hosting, sharing and management for HTML, Markdown, TXT and static sites, with Markdown reading for public web pages and WeChat articles."
   homepage: "https://lightpage.hqdx.store"
@@ -164,7 +164,9 @@ python3 "<skill目录>/scripts/litepage.py" capabilities "<目录返回的name>"
 
 当前轻页数据库接口使用 **PostgreSQL（PG）方言**。编写 SQL 和设计表结构时按 PostgreSQL 的语法与约定处理。
 
-使用 `lightpage db list` 查看已分配的数据库。用户明确要求申请时，用 `lightpage db apply`，无需填写表单，当前由维护者处理。使用 `lightpage db status --db <数据库 UUID>` 查看状态。只有一个库时可以省略 `--db`。同一创作者的作品可使用分配给该账号的数据库，网页调用在作者有多个库时传 `db_id`。
+使用 `lightpage db list` 查看已分配的数据库。用户明确要求申请新库时，执行 `lightpage db apply`。线上提供付费开通时，默认月付，用户指定年付则加 `--period annual`。有待支付申请时，复用该申请。查询结果后把金额、有效期与 `qr_path` 指向的二维码图片展示给用户，由用户扫码确认。用 `lightpage db status --application <application_id>` 查该笔申请，`fulfilled` 表示数据库已分配，响应中的 `database_id` 是新库 ID。同一笔付款确认期间，每隔 3 秒查询一次，最多主动查 3 次，仍待支付时告知用户可用同一申请 ID 再查。平台关闭付费时，普通申请仍由维护者处理，通过 `db list` 查是否已分配。
+
+已有数据库用 `lightpage db status --db <数据库 UUID>` 查看状态，只有一个库时可以省略 `--db`。同一创作者的作品可使用分配给该账号的数据库，网页调用在作者有多个库时传 `db_id`。
 
 - 作者临时查询或修改数据，用 `lightpage db execute --file <SQL 文件> [--db <数据库 UUID>]`。SQL 以作者权限执行一次。执行失败或超时时，先检查库内状态再决定是否重试。
 - 给网页登记可复用操作，用 `lightpage db operation apply <操作名> --file <定义 JSON> [--db <数据库 UUID>]`，声明已准备的 RPC、权限、参数和返回字段。网页只提交操作参数。

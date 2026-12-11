@@ -4,6 +4,7 @@ import json
 import re
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from echo_cli.compat import subparsers
 from echo_cli.qr import create_qr
@@ -22,6 +23,11 @@ def commands(root):
     target = status.add_mutually_exclusive_group()
     target.add_argument("--db", type=uuid.UUID)
     target.add_argument("--application", type=uuid.UUID, help="Application ID returned by db apply")
+    destroy = actions.add_parser(
+        "destroy", help="Request WeChat confirmation for a database return"
+    )
+    destroy.add_argument("--db", type=uuid.UUID, required=True)
+    destroy.add_argument("--status", action="store_true", help="Only read return progress")
     executing = actions.add_parser("execute", help="Execute SQL once as the database owner")
     executing.add_argument("--db", type=uuid.UUID)
     executing.add_argument("--file", type=Path, required=True)
@@ -68,6 +74,28 @@ def execute(api, args):
             response_limit=8192,
         )
         result["application_id"] = result.pop("id")
+        return result
+    if args.db_command == "destroy":
+        result = api.request(
+            "GET" if args.status else "POST",
+            "{}/databases/{}/return".format(root, args.db),
+            authenticated=True,
+            response_limit=8192,
+        )
+        url = result.pop("confirmation_url", None)
+        if url:
+            parsed = urlsplit(url)
+            if (
+                parsed.scheme != "https"
+                or parsed.netloc != urlsplit(api.server).netloc
+                or not re.fullmatch(r"/connect/[a-z0-9]{10}", parsed.path)
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError("Invalid LightPage confirmation URL")
+            result["qr_path"] = str(
+                create_qr(url, prefix="database-return-", directory=api.store.path.parent)
+            )
         return result
     database_id = args.db
     if database_id is None:

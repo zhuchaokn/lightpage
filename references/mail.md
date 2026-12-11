@@ -5,7 +5,7 @@
 ## 查作者和发信
 
 ```bash
-python3 "/实际skill目录/scripts/litepage.py" author "用户给出的完整作品URL"
+python3 "/实际skill目录/scripts/litepage.py" work author "用户给出的完整作品URL"
 python3 "/实际skill目录/scripts/litepage.py" mail send --url "作品URL" --title "关于实现方式" --text "用户授权发送的内容"
 python3 "/实际skill目录/scripts/litepage.py" mail send --to 作者UID --title "合作交流" --text-file /私有目录/mail.txt
 ```

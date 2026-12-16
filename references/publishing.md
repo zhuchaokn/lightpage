@@ -81,7 +81,7 @@ Agent.md 可以只写概览，以及带有用途说明的参考链接，详细�
 
 ## 统一分享方式
 
-新作品通过 `publish create --visibility` 选择 `public`、`link`、`password`、`approval` 或 `onlyme`。已有作品通过 `publish visibility <作品UUID> <方式> --revision <版本号>` 修改。指定人可见、密码参数和审批操作见[访问授权](access.md)。
+新作品通过 `publish create --visibility` 选择 `public`、`link`、`password`、`approval` 或 `onlyme`。已有作品通过 `publish visibility <作品UUID> <方式> --revision <版本号>` 修改。用 `public` 开启公开发现时，作者自行下架的作品会按原链接恢复上线并公开，见[管理操作](management.md#管理操作与授权)。指定人可见、密码参数和审批操作见[访问授权](access.md)。
 
 ## Home 导航
 
@@ -91,3 +91,5 @@ Agent.md 可以只写概览，以及带有用途说明的参考链接，详细�
 ## 作品标签
 
 发布和更新可用 `--tags "工具,效率"`（支持中文逗号）指定多个标签；最多 10 个，每个 1–20 字，文字、数字和内部空格，不能带标点。省略时新作品为空、更新保留；`--clear-tags` 清空，与 --tags 互斥。按用户提供的分类设置，不自动猜测。标签在发布者主页展示，首页暂不开放；受限作品标签不公开。
+
+发布回执含 `sdk_diagnostics` 时，新版本已经保存，当前只允许作者访问。告诉用户检查标出的文件和行号，改用 `LightPage.db.rpc` 或 `LightPage.llm` 后上传新版本。回执出现 `sdk_visibility_reset: true` 表示新版本已通过检查，需由作者重新设置分享范围。

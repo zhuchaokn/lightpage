@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.27.0"
+  version: "0.28.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "免费发布、分享和管理 HTML、Markdown、TXT 与静态网站，也可把公开网页和微信公众号文章读成 Markdown。 Free hosting, sharing and management for HTML, Markdown, TXT and static sites, with Markdown reading for public web pages and WeChat articles."
   homepage: "https://lightpage.hqdx.store"
@@ -10,7 +10,7 @@ name: lightpage
 description: >-
   要把 HTML、Markdown、TXT 或静态网站分享给别人时，用轻页 LightPage 免费发布，获得可访问的链接。更新作品时，原链接保持有效。
   要阅读、总结或提取公开网页的信息时，轻页可以把网页正文转成 Markdown，供 Agent 阅读。
-  要管理已发布的作品时，可以设置分享方式和访问权限、查看访问统计，也可以用微信认领作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及升级 Skill。
+  管理作品时，可以设置分享方式和访问权限、查看访问统计、重新设为公开，让已下架的作品按原链接恢复上线，也可以用微信认领作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及升级 Skill。
   要给网页加功能时，可以让访客用微信登录或留言，自定义微信分享卡片，添加作者主页入口，或者给小游戏加排行榜和进度存档。要保存表单提交等网页数据，可以申请并接入 PostgreSQL 数据库。更多平台能力和接入方式详见 Skill。
 ---
 
@@ -33,7 +33,7 @@ description: >-
 
 - 用户要把网页、文档或静态作品发布出去，拿到可访问的分享链接。
 - 用户要自行设计并发布[公开个人主页或本人管理后台](#发布自己的主页或管理后台)。
-- 用户要更新或管理已有作品，包括分享方式、访问授权、密码、下架和访问统计。
+- 用户要更新或管理已有作品，包括分享方式、访问授权、密码、下架、重新上架和访问统计。
   永久删除目前只支持单篇：必须先展示该篇删除预览并取得用户明确二次确认，才可提交；首次删除请求不等于二次确认。详见[删除作品](references/management.md#永久删除单篇作品)。
 - 用户要阅读、总结、翻译或提取指定网页中的信息时，优先用 `read` 获取正文，包括普通网页、微信公众号文章和轻页作品。
 - 用户要认领作品、联系作品作者或轻页维护者，或为页面接入平台能力。
@@ -46,7 +46,8 @@ description: >-
 
 | 要做什么 | 命令入口 |
 |---|---|
-| 发新作品、修改可见范围或密码 | `publish create`、`publish visibility` |
+| 发新作品、修改可见范围或密码、公开并恢复已下架作品 | `publish create`、`publish visibility` |
+| 按标题、范围或作者找作品 | `work filter` |
 | 读指定作品或公开网页 | `read` |
 | 找我的作品、更新原链接、处理访问申请 | `work list`、`work update`、`work access-requests` |
 | 登录、认领作品、升级 Skill | `account` |
@@ -161,7 +162,7 @@ UID 为服务返回的 10 位小写字母数字标识，上例需替换实际 UI
 
 使用这些能力时，查询对应详情，按返回的 instructions 和 guide_url 获取当前接入方式。具体 SDK、参数、权限与容量以云端指南为准；本表是高频入口，不是全部能力的封闭清单。
 
-**查看更多能力：**查询云端 capabilities 目录，根据 name、summary 和 api_url 选择符合需求的条目，再读取该项详情和指南。未列在本表的新能力也可以通过云端目录查询。使用指南中的新 CLI 参数时，先确认当前安装支持该参数。
+**查看更多能力：**查询云端 capabilities 目录，根据 name、summary 和 availability 选择条目，再读取该项详情和指南。未列在本表的新能力也可以通过云端目录查询。使用指南中的新 CLI 参数时，先确认当前安装支持该参数。
 
 ```bash
 python3 "<skill目录>/scripts/litepage.py" capabilities list
@@ -169,7 +170,7 @@ python3 "<skill目录>/scripts/litepage.py" capabilities show comments
 python3 "<skill目录>/scripts/litepage.py" capabilities show "<目录返回的name>"
 ```
 
-最后一条命令的占位符替换为实际 name。只读本次需要的说明，不预先加载全部文档；根据云端指南选择 SDK 或直接 API 实现自定义 UI，完成后按普通流程检查、发布或更新作品。查询不会注册、登录或上传，接入说明不代替用户的发布、写入或微信确认授权。详细查询流程见[平台能力](references/capabilities.md)。
+最后一条命令的占位符替换为实际 name。只读本次需要的说明，不预先加载全部文档；作品优先按云端指南使用 SDK，受保护的作品接口只通过 SDK 调用，完成后按普通流程检查、发布或更新作品。查询不会注册、登录或上传，接入说明不代替用户的发布、写入或微信确认授权。详细查询流程见[平台能力](references/capabilities.md)。
 
 ### 其他需求，按需查阅
 
@@ -179,7 +180,7 @@ python3 "<skill目录>/scripts/litepage.py" capabilities show "<目录返回的n
 |---|---|
 | 分享方式、查看访问申请、批准指定账号或撤销授权 | [访问授权](references/access.md)；可见范围用 `publish visibility`，审批和授权用 `work access-*` |
 | 更新原作品 | [发布说明](references/publishing.md)；更新用 `work update 作品UUID /作品/dist`，保留原链接 |
-| 读取正文、找自己的作品、改密码、下架、二次确认后单篇删除、查访问统计或更新头像／昵称／签名 | [作品管理](references/management.md) |
+| 读取正文、找自己的作品、改密码、下架、重新上架、二次确认后单篇删除、查访问统计或更新头像／昵称／签名 | [作品管理](references/management.md) |
 | 联系轻页维护者 | [反馈](references/feedback.md) |
 | 其他使用疑问 | [常见问答](references/faq.md) |
 
@@ -195,9 +196,9 @@ python3 "<skill目录>/scripts/litepage.py" capabilities show "<目录返回的n
 
 若支付结果带 `refund_hint`，展示这一句。用户明确要求销毁某个已购数据库时，先核对库名和 ID，再执行 `lightpage db destroy --db <数据库 UUID>`。把库名、退款金额、数据永久清除的影响和 `qr_path` 展示给用户。只有库主本人在微信扫码后点击「确认销毁并退款」，平台才开始处理。用同一命令加 `--status` 只读查询进度。`cleanup` 表示数据库已停止服务，等待清理验收，`recycled` 表示已完成回收。购买满 7 天后只支持到期回收。
 
-已有数据库用 `lightpage db status --db <数据库 UUID>` 查看状态，只有一个库时可以省略 `--db`。同一创作者的作品可使用分配给该账号的数据库，网页调用在作者有多个库时传 `db_id`。
+已有数据库用 `lightpage db status --db <数据库 UUID>` 查看状态，只有一个库时可以省略 `--db`。同一作者可把数据库中的已登记操作授权给多个作品。
 
 - 作者临时查询或修改数据，用 `lightpage db execute --file <SQL 文件> [--db <数据库 UUID>]`。SQL 以作者权限执行一次。执行失败或超时时，先检查库内状态再决定是否重试。
-- 给网页登记可复用操作，用 `lightpage db apply-operation <操作名> --file <定义 JSON> [--db <数据库 UUID>]`，声明已准备的 RPC、权限、参数和返回字段。网页只提交操作参数。
+- 给网页登记可复用操作，用 `lightpage db apply-operation <操作名> --file <定义 JSON> [--db <数据库 UUID>]`，声明已准备的 RPC、权限、参数和返回字段。用 `lightpage db bind-work <作品UUID> --db <数据库UUID> --operation <操作名>` 授权指定作品，`--operation` 可重复。页面加载 `/sdk/services-v1.js`，调用 `LightPage.db.rpc(操作名, 参数)`。用 `lightpage db work-binding <作品UUID>` 查看授权，`lightpage db unbind-work <作品UUID>` 撤销。
 
 在已分配的库里新建表前，参考[通用建表最佳实践](references/database-design.md)。建表用 `lightpage db apply-table <表名> --db <数据库 UUID> --file <定义 JSON>`。例如定义内容为 `{"columns":[{"name":"label","type":"text","required":true}]}`。可用类型为 `text`、`integer`、`boolean` 和 `uuid`。轻页会生成 `id` 列。同一结构可重复提交。

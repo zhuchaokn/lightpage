@@ -27,6 +27,7 @@ from echo_cli.compat import subparsers
 from echo_cli.credentials import CredentialStore, atomic_json
 from echo_cli.litepage_bundle import bundle
 from echo_cli.litepage_feedback import submit as submit_feedback
+from echo_cli.litepage_host import host_client
 from echo_cli.litepage_tags import exact as exact_tag
 from echo_cli.litepage_tags import parse as parse_tags
 from echo_cli.notices import output as notice_output
@@ -72,6 +73,11 @@ class LitePageAPI(API):
             }
         if path in {"/v1/auth/anonymous", "/v1/auth/connect", "/v1/auth/bind", "/v1/me"}:
             path = path.replace("/v1/", "/v1/hosting/", 1)
+        path = self.endpoint(path)
+        if path.startswith("/v1/hosting/"):
+            headers = transport.Headers(kwargs.get("headers", {}))
+            headers["X-LightPage-Client"] = host_client()
+            kwargs["headers"] = headers
         response = super().send(method, path, **kwargs)
         receipt = kwargs.get("json", {}).get("lp_ref") or kwargs.get("json", {}).get(
             "referral_receipt"

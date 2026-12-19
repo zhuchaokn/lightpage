@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.28.0"
+  version: "0.29.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "免费发布、分享和管理 HTML、Markdown、TXT 与静态网站，也可把公开网页和微信公众号文章读成 Markdown。 Free hosting, sharing and management for HTML, Markdown, TXT and static sites, with Markdown reading for public web pages and WeChat articles."
   homepage: "https://lightpage.hqdx.store"
@@ -58,6 +58,8 @@ description: >-
 | 查平台接入方式、生成推广链接、管理数据库 | `capabilities`、`db` |
 
 使用本 Skill 自带的 `scripts/litepage.py`，把下面的 `<skill目录>` 换成当前安装目录的绝对路径。macOS/Linux 使用 Python 3.6–3.12，Windows 使用 WSL；无需安装额外 Python 依赖。
+
+首次托管请求前，脚本在本机尝试按父进程名识别当前助手。请求仅附带固定客户端标签，识别失败时记为 `unknown` 并继续执行。
 
 ### 发布并拿到链接
 

@@ -2,16 +2,16 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.29.0"
+  version: "0.30.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
-  summary: "免费发布、分享和管理 HTML、Markdown、TXT 与静态网站，也可把公开网页和微信公众号文章读成 Markdown。 Free hosting, sharing and management for HTML, Markdown, TXT and static sites, with Markdown reading for public web pages and WeChat articles."
+  summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"
 name: lightpage
 description: >-
   要把 HTML、Markdown、TXT 或静态网站分享给别人时，用轻页 LightPage 免费发布，获得可访问的链接。更新作品时，原链接保持有效。
   要阅读、总结或提取公开网页的信息时，轻页可以把网页正文转成 Markdown，供 Agent 阅读。
-  管理作品时，可以设置分享方式和访问权限、查看访问统计、重新设为公开，让已下架的作品按原链接恢复上线，也可以用微信认领作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及升级 Skill。
-  要给网页加功能时，可以让访客用微信登录或留言，自定义微信分享卡片，添加作者主页入口，或者给小游戏加排行榜和进度存档。要保存表单提交等网页数据，可以申请并接入 PostgreSQL 数据库。更多平台能力和接入方式详见 Skill。
+  管理作品时，可以设置分享方式和访问权限、查看访问统计、重新设为公开，让已下架的作品按原链接恢复上线，也可以认领匿名作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及备份并更新本机 Skill。也支持管理团队成员与角色、记录推广归因，以及在预览和明确二次确认后永久删除单篇作品。
+  要给网页加功能时，可以让访客用微信登录或留言，自定义微信分享卡片，添加作者主页入口，或者给小游戏加排行榜和进度存档。要保存表单提交等网页数据，可以申请并接入 PostgreSQL 数据库。
 ---
 
 # 轻页 lightpage
@@ -20,13 +20,20 @@ description: >-
 
 轻页把 HTML、Markdown、TXT 或静态网站免费托管为可分享的链接。作品无到期时间，更新后链接不变；可管理作品、查看访问统计，以及接入微信登录、评论、站内信和 PostgreSQL 数据库。需要获取网页正文时，可以用 read 把外部公开网页读成 Markdown。
 
-[官网](https://lightpage.hqdx.store/) · [我的作品](https://lightpage.hqdx.store/manage/)（微信登录）
+[官网](https://lightpage.hqdx.store/) · [我的作品](https://lightpage.hqdx.store/manage/)（本人登录）
+
+## 请求与本地数据
+
+- 调用轻页 API 时，脚本在本机读取有限层父进程的进程名，向轻页发送客户端分类，如 `codex` 或 `unknown`。原始进程名留在本机。识别只用父进程名和父进程 ID。
+- 外部网页由轻页服务器代抓取。脚本发送目标 URL（含查询参数，省略 `#` 片段）；带登录令牌、私密参数或临时访问签名的链接请改用公开链接或由用户提供正文。
+- 读取轻页作品时，脚本在本地配置中保存随机访客 UUID，后续读取会发送该 UUID，用于访问去重统计。登录及设备凭证的使用范围见[账号与授权](references/account.md)。
+- 用户选择带推广码的安装入口时，脚本本地保存该码，可在后续注册或登录时向轻页提交。首次有效归因会与推荐者建立双向联系人。
 
 ## 每次调用都检查 notice
 
 **每次调用轻页工具后都检查结果中的 `notice`，包括失败响应。** 升级提醒、平台公告、站内信和访问申请可能需要用户关注。按当前任务判断优先级，主动处理授权范围内的事项；遇到需要用户决定的操作，简短说明情况并询问。按通知 ID 或目标版本在当前会话去重；保留未知类型，按可用信息判断。
 
-- **`skill_update`：强烈推荐升级。** 新版提供更强大的能力，让发布和管理作品更便捷。轻页平台核验官方发行包，升级工具会校验下载、验证新版入口、备份旧包并原位替换，保留登录和已发布作品。用户已授权升级时，执行 `python3 "<skill目录>/scripts/litepage.py" account update-version`，将 `<skill目录>` 替换为当前安装目录。一次调用完成，无需中途确认。收到 `reload_skill` 时让宿主重新加载；未获授权时，问用户是否现在升级。旧包可先用 `update-version`；没有该入口时，按 `install` 中的固定版本指引升级。
+- **`skill_update`：** 告知用户版本及可用更新。用户授权后，运行 `python3 "<skill目录>/scripts/litepage.py" account update-version`。命令从官方发行渠道下载 ZIP，核对 SHA-256、版本及 Python 源码语法，备份原包并原位替换。校验阶段只编译 Python 源码。收到 `reload_skill` 后让宿主重新加载。没有更新命令的旧包按提醒中的固定版本安装指引升级。
 - **`access_request`：** 向用户说明谁申请访问哪篇作品。只有用户明确授权对应作品和账号后才可批准。详见[访问授权](references/access.md)。
 
 ## When：什么时候用
@@ -77,7 +84,7 @@ description: >-
    python3 "<skill目录>/scripts/litepage.py" publish create "/作品/index.html" --title "作品标题"
    ```
 
-4. **交付。** 按[结果与交付](references/delivery.md)核对成功状态，给出实际返回的作品链接、访问方式和验证结论。新作品默认仅链接访问（`private`），持有链接的人可读取；需要密码保护或首页展示时按用户要求设置。微信认领按下面的“登录授权与作品绑定”处理。
+4. **交付。** 按[结果与交付](references/delivery.md)核对成功状态，给出实际返回的作品链接、访问方式和验证结论。新作品默认仅链接访问（`private`），持有链接的人可读取；需要密码保护或首页展示时按用户要求设置。认领按下面的“登录授权与作品绑定”处理。
 
 用户指定分类时，用 `--tags "工具,效率"` 添加多个标签，支持中英文逗号；更新省略保留，`--clear-tags` 清空。单独修改与筛选见[标签管理](references/management.md#标签管理)。不自动推断标签。
 
@@ -94,7 +101,7 @@ python3 "<skill目录>/scripts/litepage.py" publish create "./dist" --as home
 python3 "<skill目录>/scripts/litepage.py" publish create "./dist" --as manage
 ```
 
-主页对所有人公开，链接沿用个人主页。管理后台从 `/manage/` 进入，发布前用已绑定微信的轻页账号登录，运行时仅本人访问。按发布目标选择命令，发布前可加 `--check` 做本地检查。管理凭证留在客户端，页面按指南通过同源 API 调用获准接口。
+主页对所有人公开，链接沿用个人主页。管理后台从 `/manage/` 进入，发布前用已验证的轻页账号登录，运行时仅本人访问。按发布目标选择命令，发布前可加 `--check` 做本地检查。管理凭证留在客户端，页面按指南通过同源 API 调用获准接口。
 
 ### 一体两面：附赠 Agent.md
 
@@ -114,13 +121,14 @@ python3 "<skill目录>/scripts/litepage.py" read "用户给出的网页URL"
 
 ### 登录授权与作品绑定
 
-首次发布会创建匿名身份，无需先登录；当前设备可以继续管理作品。将匿名身份绑定微信后，用户才能在网页或其他设备管理这些作品。
+首次发布无需先登录。本机凭证可继续更新作品。发布、本人认领和换设备登录分别处理。
 
-- **认领已发布的作品：**在创作者的私有会话中展示发布响应里的认领二维码、链接、核对码和有效期，由用户微信扫码确认。认领会将当前匿名账号下的全部作品归入该微信账号，作品链接不变；作品分享无需等待认领。入口过期后可用 `account claim` 主动绑定。
-- **主动绑定微信：**用 `account claim` 发起授权，展示二维码并等待用户确认。
-- **另一设备登录：**用 `account login --wechat`，由用户扫码确认后恢复同一微信身份的管理权限。
+- **发布后认领**  在创作者的私有会话中提供可点击的认领链接、核对码和有效期。用户打开链接，按页面提供的微信或 Google 方式自行确认。首次使用 Google 可在确认时同时开户和认领，选微信后按需扫码。认领覆盖该匿名账号下的全部作品，链接不变。交付不用等待。
+- **主动认领**  入口过期或用户要求立即认领时执行 `account claim`，保留进程并等待本人确认，无需重传。
+- **另一设备登录**  执行 `account login`，将私有链接和二维码交给用户。原微信用户首次选 Google 时应选择关联原账号，避免另建空账号。旧命令 `account login --wechat` 仍可用。
+- **关联登录方式**  在轻页工作台的「个人资料 → 登录方式」添加尚未用于轻页开户的微信或 Google。关联成功后两种方式进入同一轻页账号。
 
-微信授权由用户完成。详细操作见[账号与授权](references/account.md)。
+用户在轻页和提供方页面亲自登录。不要收集密码、验证码、令牌或代为确认。详细操作见[账号与授权](references/account.md)。
 
 ### 查看和收发站内信
 
@@ -138,7 +146,7 @@ python3 "<skill目录>/scripts/litepage.py" mail send --url "作品URL" --title 
 
 ### 读取用户主页与公开作品
 
-拿到用户 UID 后，可以查看昵称、头像、签名、公开作品数及浏览器／Agent 累计访问统计，再分页挑选作品读正文。不带 `--uid` 查询本人，需要已有轻页凭证；带 `--uid` 查询指定用户，无需登录。
+拿到用户 UID 后，可以查看昵称、头像、签名和公开作品数，再分页挑选作品读正文。不带 `--uid` 查询本人，需要已有轻页凭证；带 `--uid` 查询指定用户，无需登录。
 
 ```bash
 python3 "<skill目录>/scripts/litepage.py" profile show --uid "用户UID"
@@ -188,7 +196,7 @@ python3 "<skill目录>/scripts/litepage.py" capabilities show "<目录返回的n
 
 ## 推广来源与贡献
 
-安装文案含 `lp_ref=推广码` 时，在首次使用前执行 `python3 "<skill目录>/scripts/litepage.py" capabilities referral-source "lp_ref=推广码"`（替换为文案中的实际值）。命令把纯推广码写入 `~/.cache/lightpage/lp_ref`，文件内容例如推荐人的 UID `abc123def4`（可带末尾换行），不写入 `lp_ref=` 或 JSON。也支持安装时直接创建该文件，脚本首次使用自动读取；不修改登录凭证、不登录、不上传。内部提交状态仍按服务隔离保存，保留首次来源；首次使用请求自动携带 `lp_ref`，用于记录推荐来源；首次有效推荐的新用户会与推荐者建立双向联系人。查找朋友用 `mail contacts --filter "昵称片段"`，结果不构成发信授权。推广码不授予任何账号或作品权限。首次需要匿名身份时自动提交；已有来源不自动覆盖，已有凭证不重新注册。`capabilities referral-status` 只读本地状态。用户要求推广平台时用 `capabilities referral-link`；作者开启作品推广用 `capabilities referral-configure 作品UUID --enabled true`，然后 `capabilities referral-link --site-id 作品UUID`；`capabilities referral-links`/`capabilities referral-report --site-id 作品UUID` 默认读一页，不能自动遍历。通过 `capabilities show referrals` 查询当前实例的推广能力和 HTML 接入说明。
+用户选择带 `lp_ref=推广码` 的安装方式时，在首次使用前执行 `python3 "<skill目录>/scripts/litepage.py" capabilities referral-source "lp_ref=推广码"`（替换为文案中的实际值）。命令把纯推广码写入 `~/.cache/lightpage/lp_ref`，文件内容例如推荐人的 UID `abc123def4`（可带末尾换行），不写入 `lp_ref=` 或 JSON。也支持安装时直接创建该文件，脚本首次使用自动读取；不修改登录凭证、不登录、不上传。内部提交状态仍按服务隔离保存，保留首次来源；首次使用请求自动携带 `lp_ref`，用于记录推荐来源；首次有效推荐的新用户会与推荐者建立双向联系人。查找朋友用 `mail contacts --filter "昵称片段"`，结果不构成发信授权。推广码不授予任何账号或作品权限。首次需要匿名身份时自动提交；已有来源不自动覆盖，已有凭证不重新注册。`capabilities referral-status` 只读本地状态。用户要求推广平台时用 `capabilities referral-link`；作者开启作品推广用 `capabilities referral-configure 作品UUID --enabled true`，然后 `capabilities referral-link --site-id 作品UUID`；`capabilities referral-links`/`capabilities referral-report --site-id 作品UUID` 默认读一页，不能自动遍历。通过 `capabilities show referrals` 查询当前实例的推广能力和 HTML 接入说明。
 
 ### 管理数据库分配
 

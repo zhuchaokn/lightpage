@@ -366,12 +366,40 @@ class API:
 
         if self.store.backend != "file":
             raise RuntimeError(
-                "New logins use file credentials; migrate old keyring credentials first"
+                "New logins use file credentials. Migrate existing credentials to a file first."
             )
         self.store.preflight()
         with self.store.lock():
             existing = self.store.load()
             pending = self.store.pending()
+        lightpage = self.skill_name == "lightpage"
+        if lightpage and existing and not pending and (binding or mode == "wechat"):
+            # A passive claim may already have completed on the phone. Check
+            # before showing another QR or replacing this device's only key.
+            if binding or existing.get("identity_type") == "anonymous":
+                try:
+                    current = self.sync_identity()
+                except APIError as exc:
+                    # A revoked stale anonymous cache must not trap an explicitly
+                    # requested new login. Other failures still protect the old key.
+                    if (
+                        binding
+                        or not force
+                        or exc.status != 401
+                        or exc.error.get("code") != "unauthorized"
+                    ):
+                        raise
+                    current = None
+                if current and current.get("identity_type") in {"wechat", "google"}:
+                    return current
+                if current is not None and not binding:
+                    raise APIError(
+                        409,
+                        {
+                            "code": "claim_required",
+                            "message": "Keep your local publishing key. Run lightpage account claim to review and claim all anonymous pages.",
+                        },
+                    )
         if existing and not force and not binding and not pending:
             # Never silently replace a revoked device with a fresh anonymous identity.
             return self.sync_identity()
@@ -428,29 +456,42 @@ class API:
             authorization = pending["authorization"]
             uri = authorization["authorization_url"]
             self.endpoint(uri)
-            qr_path = create_login_qr(uri)
+            qr_path = (
+                create_login_qr(uri, directory=self.store.path.parent)
+                if lightpage
+                else create_login_qr(uri)
+            )
+            multi = lightpage and authorization.get("google_enabled") is True
             expires_at = parse_datetime(authorization["expires_at"]).timestamp()
             print(
                 json.dumps(
                     {
                         "event": "authorization_required",
+                        **({"authorization_url": uri} if lightpage else {}),
                         "qr_path": str(qr_path),
                         "user_code": authorization["verification_code"],
                         "expires_in": max(0, int(expires_at - time.time())),
-                        "mode": mode,
+                        "mode": "login" if multi and not binding else mode,
                     },
                     ensure_ascii=False,
                 ),
                 file=sys.stderr,
                 flush=True,
             )
-            print(
-                "请用微信扫码并核对确认；绑定将迁移全部匿名资产和设备，并替换历史显示信息。"
-                if binding
-                else "请用微信扫码并确认授权；资产可通过同一微信跨环境恢复。",
-                file=sys.stderr,
-                flush=True,
-            )
+            if multi:
+                message = "请本人打开私有链接或扫码，选择微信或 Google，核对设备和编号。"
+                message += (
+                    "认领会转入全部匿名作品和发布设备，原链接不变。"
+                    if binding
+                    else "确认后这台设备可以管理你的作品。"
+                )
+            else:
+                message = (
+                    "请用微信扫码并核对确认；绑定将迁移全部匿名资产和设备，并替换历史显示信息。"
+                    if binding
+                    else "请用微信扫码并确认授权；资产可通过同一微信跨环境恢复。"
+                )
+            print(message, file=sys.stderr, flush=True)
             path = f"/v1/auth/connect/{authorization['request_id']}"
             headers = {"Authorization": f"Device {authorization['device_secret']}"}
             while time.time() < expires_at:
@@ -461,20 +502,28 @@ class API:
                 if state in {"denied", "failed"}:
                     with self.store.lock():
                         unlink(self.store.pending_path)
-                    raise RuntimeError("WeChat authorization was denied or failed")
+                    raise RuntimeError(
+                        "Authorization was denied or failed"
+                        if multi
+                        else "WeChat authorization was denied or failed"
+                    )
                 time.sleep(max(1, authorization.get("poll_interval", 5)))
             else:
                 if binding:
                     # Ownership may already have committed even if the short-lived
                     # delivery expired before local persistence recovered.
                     result = self.sync_identity()
-                    if result.get("identity_type") == "wechat":
+                    if result.get("identity_type") in {"wechat", "google"}:
                         with self.store.lock():
                             unlink(self.store.pending_path)
                         return result
                 with self.store.lock():
                     unlink(self.store.pending_path)
-                raise RuntimeError("WeChat authorization expired; start login again")
+                raise RuntimeError(
+                    "Authorization expired. Start again."
+                    if multi
+                    else "WeChat authorization expired; start login again"
+                )
         with self.store.lock():
             if binding:
                 value = {**self.store.load(), **value}

@@ -31,7 +31,6 @@ from echo_cli.litepage_host import host_client
 from echo_cli.litepage_tags import exact as exact_tag
 from echo_cli.litepage_tags import parse as parse_tags
 from echo_cli.notices import output as notice_output
-from echo_cli.qr import create_login_qr
 from echo_cli.skill_version import LITEPAGE_SKILL_VERSION
 
 DEFAULT_SERVER = "https://lightpage.hqdx.store"
@@ -232,7 +231,7 @@ def legacy_parser():
     profile = commands.add_parser("profile", help="Read public profiles or update your own profile")
     profile_commands = subparsers(profile, dest="profile_command")
     show_profile = profile_commands.add_parser(
-        "show", help="Read profile and public work statistics"
+        "show", help="Read a public profile, or your own profile with public-work traffic"
     )
     show_profile.add_argument("--uid", type=profile_uid, help="Omit for your own profile")
     works_profile = profile_commands.add_parser(
@@ -311,7 +310,7 @@ def legacy_parser():
         help="Token from this work's preview; supply only after explicit user confirmation",
     )
     login = commands.add_parser("login")
-    login.add_argument("--wechat", action="store_true", required=True)
+    login.add_argument("--wechat", action="store_true", help="兼容旧命令，登录方式在轻页选择")
     login.add_argument("--force", action="store_true")
     commands.add_parser("bind-wechat")
     commands.add_parser("logout")
@@ -462,8 +461,8 @@ def parser():
 
     account = group("account", "登录、认领作品、退出和更新 Skill")
     for name, previous, description in (
-        ("login", "login", "扫码登录微信账号"),
-        ("claim", "bind-wechat", "用微信认领匿名发布的作品"),
+        ("login", "login", "打开私有登录页或扫码登录轻页"),
+        ("claim", "bind-wechat", "认领本机匿名发布的全部作品"),
         ("logout", "logout", "退出当前设备"),
         ("update-version", "update-version", "从官方发行渠道更新当前 Skill"),
     ):
@@ -577,7 +576,7 @@ def ensure_identity(api):
         saved = api.store.load()
     if saved is None:
         api.native_login(socket.gethostname(), mode="anonymous", agent="轻页创作者")
-        print("已创建匿名轻页身份：请保留本机凭证；绑定微信后可跨设备恢复。", file=sys.stderr)
+        print("已创建匿名轻页身份，请保留本机凭证。认领后可跨设备恢复。", file=sys.stderr)
     else:
         receipt = litepage_referrals.pending(api)
         if receipt:
@@ -588,35 +587,6 @@ def ensure_identity(api):
                 json=litepage_referrals.fields(receipt),
             )
             litepage_referrals.acknowledge(api, receipt, result["status"])
-
-
-def claim_handoff(api, creator):
-    """Add a private local image without extra API calls or authorization polling."""
-    if creator.get("status") != "awaiting_wechat":
-        return creator
-    uri = creator.get("claim_url", "")
-    try:
-        if not isinstance(uri, str) or len(uri) > 2048:
-            raise ValueError("Invalid claim URL")
-        target = urlparse(uri)
-        if (
-            target.scheme != "https"
-            or not target.hostname
-            or target.username
-            or target.password
-            or target.query
-            or target.fragment
-            or not re.fullmatch(
-                r"/connect/(?:[a-z0-9]{10}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})",
-                target.path,
-            )
-        ):
-            raise ValueError("Invalid claim URL")
-        path = create_login_qr(uri, directory=api.store.path.parent)
-    except (OSError, RuntimeError, ValueError):
-        # Upload is already complete; a local image failure must not cause re-upload.
-        return {**creator, "qr_error": "二维码生成失败，请打开认领页扫码；无需重新发布作品。"}
-    return {**creator, "qr_path": str(path.resolve())}
 
 
 def read_password(path, *, allow_empty=False):
@@ -925,8 +895,6 @@ def publish(api, args):
         hint = sharing_hint(result)
         if hint:
             result["sharing_hint"] = hint
-    if "creator" in result:
-        result["creator"] = claim_handoff(api, result["creator"])
     return result
 
 
@@ -1010,23 +978,48 @@ def execute(api, args):
                             401,
                             {
                                 "code": "login_required",
-                                "message": "Run lightpage account login --wechat, or supply --uid",
+                                "message": "Run lightpage account login (legacy: lightpage account login --wechat), or supply --uid",
                             },
                         ) from None
                     raise
                 uid = own.get("uid")
                 if not isinstance(uid, str) or not re.fullmatch(r"[a-z0-9]{10}", uid):
                     raise RuntimeError("Server returned no valid profile UID; upgrade the server")
-            path = "/v1/hosting/profiles/" + uid
+            path = "/v1/hosting/profile" if own is not None else "/v1/hosting/profiles/" + uid
             if args.profile_command == "show":
-                result = api.request("GET", path, response_limit=65536)
+                result = api.request(
+                    "GET",
+                    path + "/overview" if own is not None else path,
+                    authenticated=own is not None,
+                    response_limit=65536,
+                )
                 if own is not None:
                     result.update(own)
+                else:
+                    # Older instances included traffic on unauthenticated reads.
+                    for key in (
+                        "pv",
+                        "uv",
+                        "apv",
+                        "auv",
+                        "statistics_updated_at",
+                        "statistics_scope",
+                    ):
+                        result.pop(key, None)
                 return result
             params = {"limit": args.limit}
             if args.cursor is not None:
                 params["cursor"] = args.cursor
-            result = api.request("GET", path + "/works", params=params, response_limit=524288)
+            result = api.request(
+                "GET",
+                path + "/works",
+                authenticated=own is not None,
+                params=params,
+                response_limit=524288,
+            )
+            if own is None:
+                for item in result["items"]:
+                    item.pop("cumulative", None)
             result["uid"] = uid
             return result
         changes = {}

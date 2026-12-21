@@ -2,14 +2,14 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.31.0"
+  version: "0.31.1"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"
 name: lightpage
 description: >-
   要把 HTML、Markdown、TXT 或静态网站分享给别人时，用轻页 LightPage 免费发布，获得可访问的链接。更新作品时，原链接保持有效。
-  要阅读、总结或提取公开网页的信息时，轻页可以把网页正文转成 Markdown，供 Agent 阅读。需要更短的分享地址时，可以把网址转换为 is.gd 短链。
+  要阅读、总结或提取公开网页的信息时，轻页可以把网页正文转成 Markdown，供 Agent 阅读。
   管理作品时，可以设置分享方式和访问权限、查看访问统计、重新设为公开，让已下架的作品按原链接恢复上线，也可以认领匿名作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及备份并更新本机 Skill。也支持管理团队成员与角色、记录推广归因，以及在预览和明确二次确认后永久删除单篇作品。
   要给网页加功能时，可以让访客用微信登录或留言，自定义微信分享卡片，添加作者主页入口，或者给小游戏加排行榜和进度存档。要保存表单提交等网页数据，可以申请并接入 PostgreSQL 数据库。
 ---
@@ -56,7 +56,6 @@ description: >-
 | 发新作品、修改可见范围或密码、公开并恢复已下架作品 | `publish create`、`publish visibility` |
 | 按标题、范围或作者找作品 | `work filter` |
 | 读指定作品或公开网页 | `read` |
-| 把网址缩短为 is.gd 链接 | `link shorten` |
 | 找我的作品、更新原链接、处理访问申请 | `work list`、`work update`、`work access-requests` |
 | 登录、认领作品、升级 Skill | `account` |
 | 查看公开主页或编辑自己的资料 | `profile` |
@@ -92,16 +91,6 @@ description: >-
 封面截图是可选项；需要时见[截图说明](references/preflight.md#作品预览截图)。
 
 新发布默认加装 Home 导航，HTML 同时接入标准评论。需要隐藏标准入口时分别用 `--without-home` 和 `--without-comments`；独立登录 SDK 由作品自行选择。更新省略保留各自配置，`--with-home` 和 `--with-comments` 可恢复。自定义主页跳转先按需读取 `capabilities show home` 返回的 guide_url。
-
-### 生成 is.gd 短链
-
-用户要求缩短网址时，使用用户给出的 HTTP(S) 网址或发布回执里的作品 `url`：
-
-```bash
-python3 "<skill目录>/scripts/litepage.py" link shorten "https://example.com/page"
-```
-
-命令在本机直接把完整网址发给第三方 is.gd，无需轻页登录、作品 UUID 或作品归属校验，也支持外部网址。仅在用户要求生成短链时执行。使用可交付的分享地址，避开登录、认领、私密邀请或含访问令牌的 URL。成功后交付返回的 `short_url`。`short_link_hint` 是发布回执中的可选提示；遇到限流或超时，可交付原链接。短链不改变目标页面的访问权限。
 
 ### 发布自己的主页或管理后台
 

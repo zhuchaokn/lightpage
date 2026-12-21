@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import socket
 import sys
 import uuid
@@ -460,11 +459,6 @@ def parser():
     for name in ("requests", "request", "approve", "reject", "grants", "grant", "revoke"):
         leaf(work, "access-" + name, access[name], command="access", access_command=name)
 
-    link = group("link", "生成第三方短链")
-    shorten = link.add_parser("shorten", help="直接调用 is.gd 缩短 HTTP(S) 网址")
-    shorten.add_argument("url", metavar="URL")
-    shorten.set_defaults(command="link-shorten")
-
     account = group("account", "登录、认领作品、退出和更新 Skill")
     for name, previous, description in (
         ("login", "login", "打开私有登录页或扫码登录轻页"),
@@ -901,10 +895,6 @@ def publish(api, args):
         hint = sharing_hint(result)
         if hint:
             result["sharing_hint"] = hint
-        if result.get("sharing") != "onlyme" or result.get("audience") == "team":
-            result["short_link_hint"] = "如需 is.gd 短链，可运行 lightpage link shorten {}".format(
-                shlex.quote(result["url"])
-            )
     return result
 
 
@@ -948,71 +938,7 @@ def change_legacy_sharing(api, args, password):
     )
 
 
-def shorten_link(url):
-    try:
-        parsed = urlparse(url)
-        valid = (
-            parsed.scheme in ("http", "https")
-            and parsed.hostname
-            and parsed.username is None
-            and len(url) <= 5000
-            and not re.search(r"[\s\x00-\x1f\x7f]", url)
-        )
-    except ValueError:
-        valid = False
-    if not valid:
-        raise APIError(
-            422,
-            {
-                "code": "invalid_short_link_url",
-                "message": "Provide an HTTP(S) URL without embedded credentials",
-            },
-        )
-
-    try:
-        with transport.Client(timeout=5, follow_redirects=False) as client:
-            with client.stream(
-                "POST", "https://is.gd/create.php", data={"url": url, "format": "json"}
-            ) as response:
-                data = {}
-                if response.status_code != 429:
-                    body = bytearray()
-                    for chunk in response.iter_bytes(chunk_size=2049):
-                        if len(body) + len(chunk) > 2048:
-                            raise ValueError("Response too large")
-                        body.extend(chunk)
-                    decoded = json.loads(body.decode("utf-8"))
-                    if isinstance(decoded, dict):
-                        data = decoded
-                if response.status_code == 429 or data.get("errorcode") == 3:
-                    raise APIError(
-                        429,
-                        {
-                            "code": "short_link_rate_limited",
-                            "message": "is.gd is rate limited; retry after a minute or use the original URL",
-                        },
-                    )
-                short_url = data.get("shorturl")
-                if (
-                    response.status_code == 200
-                    and isinstance(short_url, str)
-                    and re.fullmatch(r"https://is[.]gd/[A-Za-z0-9_]{1,30}", short_url)
-                ):
-                    return {"short_url": short_url}
-    except (transport.TransportError, ValueError):
-        pass
-    raise APIError(
-        503,
-        {
-            "code": "short_link_unavailable",
-            "message": "is.gd could not create a short link; use the original URL or try again later",
-        },
-    )
-
-
 def execute(api, args):
-    if args.command == "link-shorten":
-        return shorten_link(args.url)
     if args.command == "work-filter":
         if args.keyword is not None and args.title_filter is not None:
             raise RuntimeError("Give the title keyword once")
@@ -1299,25 +1225,26 @@ def main():
             )
             raise SystemExit(1) from None
         return
+    server = args.server.rstrip("/")
+    origin = urlparse(server)
+    if (
+        origin.scheme != "https"
+        or not origin.hostname
+        or origin.username
+        or origin.password
+        or origin.path
+        or origin.query
+        or origin.fragment
+    ):
+        print(
+            json.dumps({"error": {"code": "invalid_server", "message": "Use an HTTPS API origin"}}),
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
     api = None
     try:
-        if args.command != "link-shorten":
-            server = args.server.rstrip("/")
-            origin = urlparse(server)
-            if (
-                origin.scheme != "https"
-                or not origin.hostname
-                or origin.username
-                or origin.password
-                or origin.path
-                or origin.query
-                or origin.fragment
-            ):
-                raise APIError(
-                    422, {"code": "invalid_server", "message": "Use an HTTPS API origin"}
-                )
-            store = credential_store(server, os.getenv("LITEPAGE_CONFIG_DIR", "~/.config/litepage"))
-            api = LitePageAPI(server, store)
+        store = credential_store(server, os.getenv("LITEPAGE_CONFIG_DIR", "~/.config/litepage"))
+        api = LitePageAPI(server, store)
         result = execute(api, args)
         result = notice_output(result, api)
         if args.command == "mail" and args.mail_command == "inbox":

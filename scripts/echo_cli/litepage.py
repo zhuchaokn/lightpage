@@ -48,6 +48,22 @@ def credential_store(server, directory):
     return store
 
 
+def installation_id(store):
+    # Shared by all hosts using this user profile. Sign-out deletes only credentials.
+    if store.account == hashlib.sha256(b"https://echo.hqdx.store").hexdigest():
+        store = CredentialStore(DEFAULT_SERVER, directory=store.path.parent)
+    path = store.path.with_name("installation-" + store.account + ".json")
+    with store.lock():
+        if path.is_symlink():
+            raise RuntimeError("Installation file must not be a symlink")
+        if not path.exists():
+            atomic_json(path, str(uuid.uuid4()))
+        value = uuid.UUID(json.loads(path.read_text()))
+        if value.version != 4:
+            raise RuntimeError("Invalid LightPage installation ID")
+        return str(value)
+
+
 class LitePageAPI(API):
     skill_name = "lightpage"
     skill_version = LITEPAGE_SKILL_VERSION
@@ -76,6 +92,12 @@ class LitePageAPI(API):
         if path.startswith("/v1/hosting/"):
             headers = transport.Headers(kwargs.get("headers", {}))
             headers["X-LightPage-Client"] = host_client()
+            if (
+                path in {"/v1/hosting/auth/connect", "/v1/hosting/auth/anonymous"}
+                and method == "POST"
+            ):
+                headers["LightPage-Installation"] = installation_id(self.store)
+                headers["LightPage-Client-Kind"] = "agent"
             kwargs["headers"] = headers
         response = super().send(method, path, **kwargs)
         receipt = kwargs.get("json", {}).get("lp_ref") or kwargs.get("json", {}).get(

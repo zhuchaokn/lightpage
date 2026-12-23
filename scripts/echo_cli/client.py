@@ -255,28 +255,35 @@ class API:
         self.store.save(result)
         return result
 
-    def credential(self, *, force=False, rejected=None):
-        with self.store.lock():
-            value = self.store.load()
-            if not value:
+    def _credential_needs_refresh(self, value, *, force, rejected):
+        if not value:
+            raise APIError(
+                401, {"code": "login_required", "message": "Not logged in; run echoctl login"}
+            )
+        if value.get("credential_profile") == "echo-device-v1":
+            if force:
                 raise APIError(
-                    401, {"code": "login_required", "message": "Not logged in; run echoctl login"}
+                    401,
+                    {
+                        "code": "unauthorized",
+                        "message": "Device was revoked; explicitly choose login mode",
+                    },
                 )
-            if value.get("credential_profile") == "echo-device-v1":
-                if force:
-                    raise APIError(
-                        401,
-                        {
-                            "code": "unauthorized",
-                            "message": "Device was revoked; explicitly choose login mode",
-                        },
-                    )
+            return False
+        return (force and value["access_token"] == rejected) or parse_datetime(
+            value["access_expires_at"]
+        ).timestamp() <= time.time() + 30
+
+    def credential(self, *, force=False, rejected=None):
+        if getattr(self.store, "backend", None) == "file":
+            value = self.store.load()
+            if not self._credential_needs_refresh(value, force=force, rejected=rejected):
                 return value
-            expires = parse_datetime(value["access_expires_at"])
-            if (
-                force and value["access_token"] == rejected
-            ) or expires.timestamp() <= time.time() + 30:
-                value = self.refresh(value)
+        with self.store.lock():
+            # A different process may have already refreshed while this process waited.
+            value = self.store.load()
+            if self._credential_needs_refresh(value, force=force, rejected=rejected):
+                return self.refresh(value)
             return value
 
     def request(self, method, path, *, authenticated=False, raw=False, **kwargs):

@@ -24,7 +24,7 @@ from echo_cli import (
 )
 from echo_cli.client import API, APIError, checked
 from echo_cli.compat import subparsers
-from echo_cli.credentials import CredentialStore, atomic_json
+from echo_cli.credentials import CredentialStore, atomic_json, file_lock
 from echo_cli.litepage_bundle import bundle
 from echo_cli.litepage_feedback import submit as submit_feedback
 from echo_cli.litepage_host import host_client
@@ -214,7 +214,7 @@ def publish_arguments(cmd, *, update=False, canonical=False):
     tags.add_argument("--tags", help="Comma-separated tags (English or Chinese comma)")
     tags.add_argument("--clear-tags", action="store_true", help="Remove all tags")
     cmd.add_argument("--description")
-    cmd.add_argument("--preview", type=Path, help="Local webpage screenshot (PNG/JPEG/WebP)")
+    cmd.add_argument("--preview", type=Path, help="Local cover image (PNG/JPEG/WebP)")
     cmd.add_argument(
         "--operation-id", type=uuid.UUID, help="Reuse this ID after an uncertain result"
     )
@@ -594,9 +594,7 @@ def parser():
 
 
 def ensure_identity(api):
-    with api.store.lock():
-        saved = api.store.load()
-    if saved is None:
+    if api.store.load() is None:
         api.native_login(socket.gethostname(), mode="anonymous", agent="轻页创作者")
         print("已创建匿名轻页身份，请保留本机凭证。认领后可跨设备恢复。", file=sys.stderr)
     else:
@@ -694,11 +692,8 @@ def publish(api, args):
     if summary["review"]["findings"]:
         print(json.dumps({"event": "prepublish_review", **summary["review"]}), file=sys.stderr)
     if page_kind == "manage":
-        with api.store.lock():
-            if api.store.load() is None:
-                raise RuntimeError(
-                    "Sign in using account login before publishing a management page"
-                )
+        if api.store.load() is None:
+            raise RuntimeError("Sign in using account login before publishing a management page")
     else:
         ensure_identity(api)
     if options or password is not None:
@@ -721,12 +716,13 @@ def publish(api, args):
         ).encode()
     ).hexdigest()
     journal = api.store.path.parent / f"publish-{key}.json"
+    lock_path = journal.with_name("publish.lock")
     current = (
         api.request("GET", f"/v1/hosting/sites/{site_arg}", authenticated=True)
         if site_arg
         else None
     )
-    with api.store.lock():
+    with file_lock(lock_path, "publish records"):
         if journal.is_symlink():
             raise RuntimeError("Publish journal must not be a symlink")
         previous = json.loads(journal.read_text()) if journal.exists() else None
@@ -790,10 +786,7 @@ def publish(api, args):
             or result.get("deployment_id") != record["deployment_id"]
         ):
             raise RuntimeError("Server did not confirm the requested page deployment")
-        record["complete"] = True
-        with api.store.lock():
-            atomic_json(receipt_path, record)
-            atomic_json(journal, record)
+        complete_publish(lock_path, journal, receipt_path, record)
         return result
     deployment_route = "team-deployments" if team_id else "deployments"
     result = api.request(
@@ -903,10 +896,7 @@ def publish(api, args):
             ) from None
     elif result["deployment_id"] != record["deployment_id"]:
         result["status"] = "superseded"
-    record["complete"] = True
-    with api.store.lock():
-        atomic_json(receipt_path, record)
-        atomic_json(journal, record)
+    complete_publish(lock_path, journal, receipt_path, record)
     if summary["entrypoint"] in {"index.md", "index.txt"}:
         result["source_url"] = result["url"] + summary["entrypoint"]
     if summary["external_resources"]:
@@ -918,6 +908,17 @@ def publish(api, args):
         if hint:
             result["sharing_hint"] = hint
     return result
+
+
+def complete_publish(lock_path, journal, receipt_path, record):
+    record["complete"] = True
+    with file_lock(lock_path, "publish records"):
+        atomic_json(receipt_path, record)
+        if journal.is_symlink():
+            raise RuntimeError("Publish journal must not be a symlink")
+        latest = json.loads(journal.read_text()) if journal.exists() else None
+        if latest and latest["deployment_id"] == record["deployment_id"]:
+            atomic_json(journal, record)
 
 
 def change_access_policy(api, args):

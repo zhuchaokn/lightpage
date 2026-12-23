@@ -1,4 +1,4 @@
-"""Normalize a local, bounded screenshot into a static work preview."""
+"""Normalize a local cover image into a static work preview."""
 
 from io import BytesIO
 from pathlib import Path
@@ -30,7 +30,7 @@ def cover(path):
             image.save(output, format="WEBP", quality=80, method=6)
         data = output.getvalue()
         if len(data) > MAX_PREVIEW_BYTES:
-            raise ValueError("Preview exceeds 20 MiB; use a smaller screenshot")
+            raise ValueError("Preview exceeds 20 MiB; use a smaller image")
         return data
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
         raise RuntimeError(

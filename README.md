@@ -81,12 +81,11 @@ npx skills add zhuchaokn/lightpage --skill lightpage
 
 ```bash
 python3 scripts/litepage.py publish /你的作品/index.html --check
-python3 scripts/litepage_preview.py /你的作品/index.html
 python3 scripts/litepage.py publish /你的作品/index.html --title "我的作品"
 python3 scripts/litepage.py mail contacts --filter "Wayne"
 ```
 
-预览命令启动本机预览服务，按输出的 `preview_url` 打开并检查页面。完整操作、账号恢复及失败重试见 [SKILL.md](SKILL.md) 和 [常见问答](references/faq.md)。
+需要查看页面时，直接打开 HTML 或使用现有预览地址。完整操作、账号恢复及失败重试见 [SKILL.md](SKILL.md) 和 [常见问答](references/faq.md)。
 
 ## 版本与项目范围
 

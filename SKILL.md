@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.31.2"
+  version: "0.31.3"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"
@@ -71,11 +71,10 @@ description: >-
 ### 发布并拿到链接
 
 1. **准备文件。** 单文件可直接上传；有 CSS、JS、图片等本地资源时上传静态目录，根目录须有 `index.html`、`index.md` 或 `index.txt`，资源使用相对路径。构建项目先生成产物，只上传用户指定的文件或产物目录。
-2. **检查和预览。** 按[发布前检查](references/preflight.md)审查内容与外部依赖；HTML 用本地预览验证首屏和关键交互。有影响使用的问题先修复，未做浏览器验证时在交付中说明。
+2. **检查和预览。** 按[发布前检查](references/preflight.md)审查内容与外部依赖；HTML 可用现有浏览器打开文件或使用已有预览地址，检查首屏和关键交互。有影响使用的问题先修复，未做浏览器验证时在交付中说明。
 
    ```bash
    python3 "<skill目录>/scripts/litepage.py" publish create "/作品/index.html" --check
-   python3 "<skill目录>/scripts/litepage_preview.py" "/作品/index.html"
    ```
 
 3. **发布。** 文件路径也可换成 `.md`、`.txt` 或静态产物目录。发布后复用本机凭证，后续可以继续管理作品。
@@ -88,7 +87,7 @@ description: >-
 
 用户指定分类时，用 `--tags "工具,效率"` 添加多个标签，支持中英文逗号；更新省略保留，`--clear-tags` 清空。单独修改与筛选见[标签管理](references/management.md#标签管理)。不自动推断标签。
 
-封面截图是可选项；需要时见[截图说明](references/preflight.md#作品预览截图)。
+用户指定封面图片时，用 `--preview` 上传；平台会为符合条件的作品自动生成预览。见[作品封面](references/publishing.md#兼容字段与作品预览)。
 
 新发布默认加装 Home 导航，HTML 同时接入标准评论。需要隐藏标准入口时分别用 `--without-home` 和 `--without-comments`；独立登录 SDK 由作品自行选择。更新省略保留各自配置，`--with-home` 和 `--with-comments` 可恢复。自定义主页跳转先按需读取 `capabilities show home` 返回的 guide_url。
 

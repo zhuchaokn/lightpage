@@ -25,7 +25,7 @@ from echo_cli import (
 from echo_cli.client import API, APIError, checked
 from echo_cli.compat import subparsers
 from echo_cli.credentials import CredentialStore, atomic_json, file_lock
-from echo_cli.litepage_bundle import bundle
+from echo_cli.litepage_bundle import COVER_INPUT, add_preview, bundle
 from echo_cli.litepage_feedback import submit as submit_feedback
 from echo_cli.litepage_host import host_client
 from echo_cli.litepage_tags import exact as exact_tag
@@ -661,7 +661,7 @@ def publish(api, args):
             raise RuntimeError("Keep the password file outside the uploaded directory")
     if args.description is not None and len(args.description) > 240:
         raise RuntimeError("Description must be at most 240 characters")
-    data, summary = bundle(args.source, args.preview)
+    data, summary = bundle(args.source, args.preview if args.check else None)
     options = {
         k: v
         for k, v in {
@@ -672,12 +672,11 @@ def publish(api, args):
             "team_id": str(team_id) if team_id else None,
             "visibility": args.visibility,
             "description": args.description,
-            "preview_path": "litepage-preview.webp" if args.preview else None,
         }.items()
         if v is not None
     }
     if page_kind:
-        if options or args.title is not None or args.password_file is not None:
+        if options or args.title is not None or args.password_file is not None or args.preview:
             raise ValueError("Use --as with an HTML bundle and optional --check or --operation-id")
         if summary["entrypoint"] != "index.html":
             raise ValueError("A custom page requires index.html")
@@ -696,11 +695,11 @@ def publish(api, args):
             raise RuntimeError("Sign in using account login before publishing a management page")
     else:
         ensure_identity(api)
-    if options or password is not None:
+    if options or password is not None or args.preview:
         features = api.request("GET", "/v1/hosting/usage", authenticated=True).get(
             "publishing_features", []
         )
-        feature_keys = {"preview_path": "preview", "page_kind": "custom_pages"}
+        feature_keys = {"page_kind": "custom_pages"}
         required = {feature_keys.get(k, k) for k in options}
         if password is not None:
             required.add("password")
@@ -708,6 +707,13 @@ def publish(api, args):
             raise RuntimeError(
                 "Server does not support the requested publishing options; no files uploaded"
             )
+    if args.preview:
+        if "processed_preview" in features:
+            data, summary = add_preview(data, summary, args.source, args.preview)
+            if "preview_warning" not in summary:
+                options["preview_path"] = COVER_INPUT
+        else:
+            summary["preview_warning"] = "封面已跳过。当前服务端尚未支持封面处理。"
     source = str(args.source.expanduser().absolute())
     site_arg = str(args.site_id) if args.command == "update" else None
     key = hashlib.sha256(
@@ -899,6 +905,8 @@ def publish(api, args):
     complete_publish(lock_path, journal, receipt_path, record)
     if summary["entrypoint"] in {"index.md", "index.txt"}:
         result["source_url"] = result["url"] + summary["entrypoint"]
+    if "preview_warning" in summary:
+        result["preview_warning"] = summary["preview_warning"]
     if summary["external_resources"]:
         result["warning"] = (
             "External resources remain external; their availability is not guaranteed by hosting"

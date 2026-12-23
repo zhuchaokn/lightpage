@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.31.3"
+  version: "0.31.4"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"

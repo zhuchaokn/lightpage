@@ -1,5 +1,5 @@
 """Version of this installed skill artifact."""
 
-SKILL_VERSION = '0.31.4'
+SKILL_VERSION = '0.32.0'
 
-LITEPAGE_SKILL_VERSION = '0.31.4'
+LITEPAGE_SKILL_VERSION = '0.32.0'

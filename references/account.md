@@ -24,7 +24,7 @@ python3 "/实际skill目录/scripts/litepage.py" account logout
 
 已验证账号的旧授权明确过期或被撤销、本人要求重新登录时，使用 `account login --force` 发起新授权。换设备使用 `account login`，兼容 `account login --wechat`。登录只给本机授权，不会找回未认领的匿名作品。若存在未认领的本机身份，先说明认领范围并按用户意愿处理，勿用强制登录、删除凭证等方式替换。
 
-主动认领或登录的 stderr 会输出 `authorization_required`，含 `qr_path`、`authorization_url`、`user_code`、`expires_in`。主动认领显示私有链接，用户可在认领页按需扫码。普通设备登录可同时展示二维码和链接。旧客户端只有二维码时展示二维码。等待用户亲自确认。拒绝或过期后报告，用户要求继续时再重试。不要发出凭据、回调地址或二维码之外的内部数据。
+主动认领或登录默认立即退出，标准输出返回 `authorization_required`，含 `qr_path`、`authorization_url`、`user_code`、`expires_in`。主动认领显示私有链接，用户可在认领页按需扫码。普通设备登录可同时展示二维码和链接。旧客户端只有二维码时展示二维码。授权最长 10 分钟，以返回的剩余秒数为准。用户亲自确认后，使用相同配置目录执行对应的 `account login --check` 或 `account claim --check`。每次只查一次，不新建请求；`authorization_pending` 表示尚未确认，返回账号身份后才算完成。只有交互终端需要持续等待时才用 `--wait`，此时入口输出到 stderr。拒绝或过期后报告，用户要求继续时再重试。不要发出凭据、回调地址或二维码之外的内部数据。
 
 ### 网页和设备
 

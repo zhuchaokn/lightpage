@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.31.4"
+  version: "0.32.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"
@@ -123,9 +123,11 @@ python3 "<skill目录>/scripts/litepage.py" read "用户给出的网页URL"
 首次发布无需先登录。本机凭证可继续更新作品。发布、本人认领和换设备登录分别处理。
 
 - **发布后认领**  在创作者的私有会话中提供可点击的认领链接、核对码和有效期。用户打开链接，按页面提供的微信或 Google 方式自行确认。首次使用 Google 可在确认时同时开户和认领，选微信后按需扫码。认领覆盖该匿名账号下的全部作品，链接不变。交付不用等待。
-- **主动认领**  入口过期或用户要求立即认领时执行 `account claim`，保留进程并等待本人确认，无需重传。
+- **主动认领**  入口过期或用户要求立即认领时执行 `account claim`，将私有链接交给本人，无需重传。
 - **另一设备登录**  执行 `account login`，将私有链接和二维码交给用户。原微信用户首次选 Google 时应选择关联原账号，避免另建空账号。旧命令 `account login --wechat` 仍可用。
 - **关联登录方式**  在轻页工作台的「个人资料 → 登录方式」添加尚未用于轻页开户的微信或 Google。关联成功后两种方式进入同一轻页账号。
+
+登录和主动认领默认立即返回。收到 `authorization_required` 后立即交付入口，用户确认后在原设备执行 `account login --check` 或 `account claim --check`。返回 `authorization_pending` 表示尚未完成，不循环等待。
 
 用户在轻页和提供方页面亲自登录。不要收集密码、验证码、令牌或代为确认。详细操作见[账号与授权](references/account.md)。
 

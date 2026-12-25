@@ -98,6 +98,8 @@ class LitePageAPI(API):
             ):
                 headers["LightPage-Installation"] = installation_id(self.store)
                 headers["LightPage-Client-Kind"] = "agent"
+            if path == "/v1/hosting/auth/bind" and method == "POST":
+                headers["LightPage-Client-Kind"] = "agent"
             kwargs["headers"] = headers
         response = super().send(method, path, **kwargs)
         receipt = kwargs.get("json", {}).get("lp_ref") or kwargs.get("json", {}).get(
@@ -334,7 +336,15 @@ def legacy_parser():
     login = commands.add_parser("login")
     login.add_argument("--wechat", action="store_true", help="兼容旧命令，登录方式在轻页选择")
     login.add_argument("--force", action="store_true")
-    commands.add_parser("bind-wechat")
+    for action in (login, commands.add_parser("bind-wechat")):
+        group = action.add_mutually_exclusive_group()
+        group.add_argument(
+            "--check", dest="flow", action="store_const", const="check", help="仅检查一次已有授权"
+        )
+        group.add_argument(
+            "--wait", dest="flow", action="store_const", const="wait", help="在终端等待授权完成"
+        )
+        action.set_defaults(flow="start")
     commands.add_parser("logout")
     return root
 
@@ -1194,9 +1204,11 @@ def execute(api, args):
             json={"visibility": args.value, "expected_revision": args.revision},
         )
     if args.command == "login":
-        return api.native_login(socket.gethostname(), mode="wechat", force=args.force)
+        return api.native_login(
+            socket.gethostname(), mode="wechat", force=args.force, flow=args.flow
+        )
     if args.command == "bind-wechat":
-        return api.native_login(socket.gethostname(), binding=True)
+        return api.native_login(socket.gethostname(), binding=True, flow=args.flow)
     if args.command == "logout":
         result = api.request("DELETE", "/v1/hosting/device", authenticated=True)
         with api.store.lock():
